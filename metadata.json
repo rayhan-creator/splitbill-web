@@ -1,0 +1,6 @@
+{
+  "name": "AI Bill Splitter",
+  "description": "A split-screen bill splitting app featuring AI receipt parsing and natural language chat cost assignments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
