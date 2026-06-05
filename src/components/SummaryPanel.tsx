@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { PersonBill } from "../types";
-import { getColorForPerson } from "../utils";
+import { PersonBill, Currency } from "../types";
+import { getColorForPerson, formatCurrencyVal } from "../utils";
 import { 
   Users, 
   DollarSign, 
@@ -22,6 +22,7 @@ interface SummaryPanelProps {
   tip: number;
   members: string[];
   removeMember: (name: string) => void;
+  currency: Currency;
 }
 
 export default function SummaryPanel({
@@ -33,6 +34,7 @@ export default function SummaryPanel({
   tip,
   members,
   removeMember,
+  currency,
 }: SummaryPanelProps) {
   const [copied, setCopied] = useState(false);
   const [expandedPerson, setExpandedPerson] = useState<string | null>(null);
@@ -42,18 +44,18 @@ export default function SummaryPanel({
 
     let text = "🧾 Bill Splitting Summary 🧾\n\n";
     personBills.forEach((p) => {
-      text += `• ${p.name}: $${p.totalOwed.toFixed(2)}\n`;
-      text += `  (Subtotal: $${p.subtotal.toFixed(2)}, Tax share: $${p.taxShare.toFixed(2)}, Tip share: $${p.tipShare.toFixed(2)})\n`;
+      text += `• ${p.name}: ${formatCurrencyVal(p.totalOwed, currency)}\n`;
+      text += `  (Subtotal: ${formatCurrencyVal(p.subtotal, currency)}, Tax share: ${formatCurrencyVal(p.taxShare, currency)}, Tip share: ${formatCurrencyVal(p.tipShare, currency)})\n`;
       if (p.items.length > 0) {
-        text += `  Items: ${p.items.map(i => `${i.name} ($${i.sharePrice.toFixed(2)})`).join(", ")}\n`;
+        text += `  Items: ${p.items.map(i => `${i.name} (${formatCurrencyVal(i.sharePrice, currency)})`).join(", ")}\n`;
       }
       text += "\n";
     });
 
     if (unassignedSubtotal > 0) {
-      text += `⚠️ Unassigned remaining: $${unassignedSubtotal.toFixed(2)}\n`;
+      text += `⚠️ Unassigned remaining: ${formatCurrencyVal(unassignedSubtotal, currency)}\n`;
     }
-    text += `💰 Overall Bill Total: $${totalBill.toFixed(2)}\n`;
+    text += `💰 Overall Bill Total: ${formatCurrencyVal(totalBill, currency)}\n`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -104,16 +106,16 @@ export default function SummaryPanel({
           <div className="grid grid-cols-3 gap-2.5 bg-neutral-50 p-3 rounded-xl border border-neutral-200/50 text-center select-none">
             <div className="space-y-0.5">
               <span className="block text-[9px] font-bold text-neutral-400 uppercase tracking-wider">Total Bill</span>
-              <span className="block text-sm font-semibold font-mono text-neutral-900">${totalBill.toFixed(2)}</span>
+              <span className="block text-sm font-semibold font-mono text-neutral-900">{formatCurrencyVal(totalBill, currency)}</span>
             </div>
             <div className="space-y-0.5 border-x border-neutral-200">
               <span className="block text-[9px] font-bold text-neutral-400 uppercase tracking-wider">Split Subtotal</span>
-              <span className="block text-sm font-semibold font-mono text-emerald-700">${assignedSubtotal.toFixed(2)}</span>
+              <span className="block text-sm font-semibold font-mono text-emerald-700">{formatCurrencyVal(assignedSubtotal, currency)}</span>
             </div>
             <div className="space-y-0.5">
               <span className="block text-[9px] font-bold text-neutral-400 uppercase tracking-wider">Left Over</span>
               <span className={`block text-sm font-semibold font-mono ${unassignedSubtotal > 0 ? "text-amber-600 animate-pulse" : "text-neutral-500"}`}>
-                ${unassignedSubtotal.toFixed(2)}
+                {formatCurrencyVal(unassignedSubtotal, currency)}
               </span>
             </div>
           </div>
@@ -126,7 +128,7 @@ export default function SummaryPanel({
             <div>
               <p className="font-semibold">Unassigned items left</p>
               <p className="text-[11px] text-amber-700 mt-0.5 leading-snug">
-                Items totaling <strong>${unassignedSubtotal.toFixed(2)}</strong> are not assigned yet.
+                Items totaling <strong>{formatCurrencyVal(unassignedSubtotal, currency)}</strong> are not assigned yet.
                 These are excluded from the current proportional tax & tip split calculator.
               </p>
             </div>
@@ -178,7 +180,7 @@ export default function SummaryPanel({
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <span className={`text-sm font-semibold font-mono ${hasDues ? "text-neutral-950" : "text-neutral-400"}`}>
-                          ${person.totalOwed.toFixed(2)}
+                          {formatCurrencyVal(person.totalOwed, currency)}
                         </span>
                       </div>
                       {hasDues ? (
@@ -214,7 +216,7 @@ export default function SummaryPanel({
                           <div key={idx} className="flex justify-between items-center text-xs">
                             <span className="text-neutral-700 truncate max-w-[180px]">{i.name}</span>
                             <span className="font-mono text-neutral-600 font-medium">
-                              ${i.sharePrice.toFixed(2)}
+                              {formatCurrencyVal(i.sharePrice, currency)}
                             </span>
                           </div>
                         ))}
@@ -224,15 +226,15 @@ export default function SummaryPanel({
                       <div className="border-t border-dashed border-neutral-200/80 pt-2 grid grid-cols-3 gap-2 text-center text-[11px]">
                         <div>
                           <span className="block text-[8px] font-semibold text-neutral-400 uppercase">Subtotal</span>
-                          <span className="font-mono text-neutral-700">${person.subtotal.toFixed(2)}</span>
+                          <span className="font-mono text-neutral-700">{formatCurrencyVal(person.subtotal, currency)}</span>
                         </div>
                         <div>
                           <span className="block text-[8px] font-semibold text-neutral-400 uppercase">Tax Share</span>
-                          <span className="font-mono text-neutral-700">${person.taxShare.toFixed(2)}</span>
+                          <span className="font-mono text-neutral-700">{formatCurrencyVal(person.taxShare, currency)}</span>
                         </div>
                         <div>
                           <span className="block text-[8px] font-semibold text-neutral-400 uppercase">Tip Share</span>
-                          <span className="font-mono text-neutral-700">${person.tipShare.toFixed(2)}</span>
+                          <span className="font-mono text-neutral-700">{formatCurrencyVal(person.tipShare, currency)}</span>
                         </div>
                       </div>
                     </div>

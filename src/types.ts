@@ -27,3 +27,11 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
 }
+
+export interface Currency {
+  code: string;       // e.g. IDR, USD, EUR
+  symbol: string;     // e.g. Rp, $, €
+  name: string;       // e.g. Indonesian Rupiah, US Dollar
+  format: string;     // e.g. '%s%v' or '%s %v' or '%v %s'
+}
+

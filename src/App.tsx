@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ReceiptItem, ChatMessage } from "./types";
-import { calculateSplits, SAMPLE_RECEIPT } from "./utils";
+import { ReceiptItem, ChatMessage, Currency } from "./types";
+import { calculateSplits, SAMPLE_RECEIPT, SUPPORTED_CURRENCIES, formatCurrencyVal, convertCurrency } from "./utils";
 import ReceiptPanel from "./components/ReceiptPanel";
 import ChatPanel from "./components/ChatPanel";
 import SummaryPanel from "./components/SummaryPanel";
@@ -15,18 +15,48 @@ export default function App() {
   const [isParsing, setIsParsing] = useState<boolean>(false);
   const [isProcessingChat, setIsProcessingChat] = useState<boolean>(false);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<Currency>(
+    SUPPORTED_CURRENCIES.find(c => c.code === "IDR") || SUPPORTED_CURRENCIES[0]
+  );
 
-  // Load a demo/sample dataset
+  // Convert all items, tax, and tip on currency selection change
+  const handleCurrencyChange = (newCode: string) => {
+    const nextCurrency = SUPPORTED_CURRENCIES.find((c) => c.code === newCode);
+    if (!nextCurrency) return;
+
+    const oldCode = currency.code;
+
+    setItems((prevItems) =>
+      prevItems.map((item) => ({
+        ...item,
+        price: convertCurrency(item.price, oldCode, newCode),
+      }))
+    );
+    setTax((prevTax) => convertCurrency(prevTax, oldCode, newCode));
+    setTip((prevTip) => convertCurrency(prevTip, oldCode, newCode));
+    setCurrency(nextCurrency);
+  };
+
+  // Load a demo/sample dataset with values converted from USD to the active currency
   const handleLoadSample = () => {
-    setItems(SAMPLE_RECEIPT.items.map(item => ({ ...item, assignedTo: [] })));
-    setTax(SAMPLE_RECEIPT.tax);
-    setTip(SAMPLE_RECEIPT.tip);
+    const baseCode = "USD";
+    const destCode = currency.code;
+
+    setItems(
+      SAMPLE_RECEIPT.items.map(item => ({
+        ...item,
+        price: convertCurrency(item.price, baseCode, destCode),
+        assignedTo: []
+      }))
+    );
+    setTax(convertCurrency(SAMPLE_RECEIPT.tax, baseCode, destCode));
+    setTip(convertCurrency(SAMPLE_RECEIPT.tip, baseCode, destCode));
     setMembers([...SAMPLE_RECEIPT.members]);
     
     const welcomeMsg: ChatMessage = {
       id: Math.random().toString(),
       sender: "assistant",
-      text: "👋 I've loaded a delicious gourmet sample receipt!\n\nDhruv, Sarah, and Sue are on the bill ledger. Start writing commands such as:\n• 'Dhruv had the double cheeseburger'\n• 'Sarah and Sue shared the truffle fries'\n• 'Everyone shared the avocado salad'",
+      text: `👋 I've loaded a delicious gourmet sample receipt in ${currency.name}!\n\nDhruv, Sarah, and Sue are on the bill ledger. Start writing commands such as:\n• 'Dhruv had the double cheeseburger'\n• 'Sarah and Sue shared the truffle fries'\n• 'Everyone shared the avocado salad'`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -53,16 +83,25 @@ export default function App() {
       }
 
       if (data.items && Array.isArray(data.items)) {
-        const parsedItems: ReceiptItem[] = data.items.map((item: any, idx: number) => ({
-          id: `ai-item-${idx}-${Math.random().toString(36).substr(2, 5)}`,
-          name: item.name || `Item ${idx + 1}`,
-          price: typeof item.price === "number" ? Math.max(0, item.price) : 0,
-          assignedTo: [],
-        }));
+        const detectedCode = data.detectedCurrencyCode || "USD";
+        const currentCode = currency.code;
+
+        const parsedItems: ReceiptItem[] = data.items.map((item: any, idx: number) => {
+          const rawPrice = typeof item.price === "number" ? Math.max(0, item.price) : 0;
+          return {
+            id: `ai-item-${idx}-${Math.random().toString(36).substr(2, 5)}`,
+            name: item.name || `Item ${idx + 1}`,
+            price: convertCurrency(rawPrice, detectedCode, currentCode),
+            assignedTo: [],
+          };
+        });
 
         setItems(parsedItems);
-        setTax(typeof data.tax === "number" ? data.tax : 0);
-        setTip(typeof data.tip === "number" ? data.tip : 0);
+        const rawTax = typeof data.tax === "number" ? data.tax : 0;
+        setTax(convertCurrency(rawTax, detectedCode, currentCode));
+
+        const rawTip = typeof data.tip === "number" ? data.tip : 0;
+        setTip(convertCurrency(rawTip, detectedCode, currentCode));
 
         // Prepopulate standard member pool if empty
         if (members.length === 0) {
@@ -72,7 +111,7 @@ export default function App() {
         const scanSuccessMsg: ChatMessage = {
           id: Math.random().toString(),
           sender: "assistant",
-          text: `🎯 Receipt analyzed successfully!\n\nI classified **${data.items.length} items** totalling a subtotal of **$${parsedItems.reduce((s, i) => s + i.price, 0).toFixed(2)}**. You can now assign them simply by speaking or assigning manually on the left!`,
+          text: `🎯 Receipt analyzed successfully! (Detected original currency: ${detectedCode})\n\nI classified **${data.items.length} items** totalling a subtotal of **${formatCurrencyVal(parsedItems.reduce((s, i) => s + i.price, 0), currency)}**. You can now assign them simply by speaking or assigning manually on the left!`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
 
@@ -210,7 +249,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-neutral-50 flex flex-col antialiased">
       {/* Premium Header brand banner */}
-      <header className="bg-white border-b border-neutral-200 sticky top-0 z-50 px-6 py-4 flex items-center justify-between select-none">
+      <header className="bg-white border-b border-neutral-200 sticky top-0 z-50 px-6 py-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between select-none">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-neutral-900 text-white rounded-xl flex items-center justify-center font-display font-semibold shadow-xs">
             🧾
@@ -225,11 +264,26 @@ export default function App() {
           </div>
         </div>
 
-        {/* Status Indicators */}
-        <div className="flex items-center gap-4 text-xs font-medium text-neutral-600">
-          <div className="hidden sm:flex items-center gap-2 bg-neutral-100 px-3 py-1.5 rounded-full border border-neutral-200/50">
+        {/* Status & Country Currency Dropdown Selector */}
+        <div className="flex items-center gap-3 w-full sm:w-auto text-xs font-medium text-neutral-600">
+          <div className="flex items-center gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-1.5 shadow-2xs hover:border-neutral-300 transition-colors w-full sm:w-auto">
+            <span className="text-[10px] uppercase font-bold text-neutral-400 shrink-0">Mata Uang:</span>
+            <select
+              value={currency.code}
+              onChange={(e) => handleCurrencyChange(e.target.value)}
+              className="bg-transparent border-none text-xs font-semibold text-neutral-800 focus:outline-none focus:ring-0 cursor-pointer pr-1 w-full sm:w-auto"
+            >
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.symbol} ({c.code}) - {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2 bg-neutral-100 px-3 py-1.5 rounded-full border border-neutral-200/50 shrink-0">
             <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-            <span>Gemini 3.5 Engine Active</span>
+            <span>Gemini Engine Active</span>
           </div>
         </div>
       </header>
@@ -265,6 +319,7 @@ export default function App() {
             onLoadSample={handleLoadSample}
             onParseReceipt={handleParseReceipt}
             isParsing={isParsing}
+            currency={currency}
           />
         </div>
 
@@ -293,6 +348,7 @@ export default function App() {
               tip={tip}
               members={members}
               removeMember={handleRemoveMember}
+              currency={currency}
             />
           </div>
         </div>

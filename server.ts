@@ -55,6 +55,7 @@ app.post("/api/receipt/parse", async (req, res) => {
       2. The 'subtotal' if clearly visible, or calculate the sum of items of original receipt.
       3. The 'tax' if specified on the receipt (if not found, set to 0).
       4. The 'tip' if specified on the receipt (if not found, set to 0).
+      5. The active 'detectedCurrencyCode' of the receipt (e.g., "USD", "IDR", "EUR", "GBP", "JPY", "SGD", "AUD", "MYR", "INR") based on currency symbols, region, text, or location. Default to "USD" if unclear.
 
       Make sure standard discounts or subtractions are represented appropriately (either adjust item prices or ignore them if they're subtovals). Ensure price is a clean floating-point number.
     `;
@@ -82,8 +83,9 @@ app.post("/api/receipt/parse", async (req, res) => {
             subtotal: { type: Type.NUMBER, description: "Receipt subtotal" },
             tax: { type: Type.NUMBER, description: "Total tax amount" },
             tip: { type: Type.NUMBER, description: "Total tip amount, if written" },
+            detectedCurrencyCode: { type: Type.STRING, description: "The contextually detected currency code (e.g. IDR, USD)" },
           },
-          required: ["items"],
+          required: ["items", "detectedCurrencyCode"],
         },
       },
     });

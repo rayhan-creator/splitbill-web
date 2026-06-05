@@ -1,4 +1,46 @@
-import { ReceiptItem, PersonBill } from "./types";
+import { ReceiptItem, PersonBill, Currency } from "./types";
+
+export const SUPPORTED_CURRENCIES: Currency[] = [
+  { code: "USD", symbol: "$", name: "US Dollar (USD)", format: "%s%v" },
+  { code: "IDR", symbol: "Rp", name: "Indonesian Rupiah (IDR)", format: "%s %v" },
+  { code: "EUR", symbol: "€", name: "Euro (EUR)", format: "%s%v" },
+  { code: "GBP", symbol: "£", name: "British Pound (GBP)", format: "%s%v" },
+  { code: "JPY", symbol: "¥", name: "Japanese Yen (JPY)", format: "%s%v" },
+  { code: "SGD", symbol: "S$", name: "Singapore Dollar (SGD)", format: "%s%v" },
+  { code: "AUD", symbol: "A$", name: "Australian Dollar (AUD)", format: "%s%v" },
+  { code: "MYR", symbol: "RM", name: "Malaysian Ringgit (MYR)", format: "%s %v" },
+  { code: "INR", symbol: "₹", name: "Indian Rupee (INR)", format: "%s %v" },
+];
+
+export const EXCHANGE_RATES: { [key: string]: number } = {
+  USD: 1.0,
+  IDR: 16300.0, // Reasonable, realistic exchange rate
+  EUR: 0.92,
+  GBP: 0.78,
+  JPY: 157.0,
+  SGD: 1.35,
+  AUD: 1.50,
+  MYR: 4.70,
+  INR: 83.50,
+};
+
+export function convertCurrency(value: number, fromCode: string, toCode: string): number {
+  const rateFrom = EXCHANGE_RATES[fromCode] || 1.0;
+  const rateTo = EXCHANGE_RATES[toCode] || 1.0;
+  return (value / rateFrom) * rateTo;
+}
+
+export function formatCurrencyVal(value: number, currency: Currency): string {
+  const isNoDecimalCurrency = ["JPY", "IDR"].includes(currency.code);
+  const formattedVal = value.toLocaleString(undefined, {
+    minimumFractionDigits: isNoDecimalCurrency ? 0 : 2,
+    maximumFractionDigits: isNoDecimalCurrency ? 0 : 2,
+  });
+  
+  if (currency.format === "%s %v") return `${currency.symbol} ${formattedVal}`;
+  if (currency.format === "%v %s") return `${formattedVal} ${currency.symbol}`;
+  return `${currency.symbol}${formattedVal}`;
+}
 
 // Generate a deterministic pastelle/vibrant color based on a name
 export function getColorForPerson(name: string): { bg: string; text: string; border: string } {

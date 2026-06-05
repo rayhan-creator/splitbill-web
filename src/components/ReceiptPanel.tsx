@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
-import { ReceiptItem } from "../types";
-import { getColorForPerson } from "../utils";
+import { ReceiptItem, Currency } from "../types";
+import { getColorForPerson, formatCurrencyVal } from "../utils";
 import { 
   Upload, 
   Plus, 
@@ -27,6 +27,7 @@ interface ReceiptPanelProps {
   onLoadSample: () => void;
   onParseReceipt: (base64Data: string, mimeType: string) => Promise<void>;
   isParsing: boolean;
+  currency: Currency;
 }
 
 export default function ReceiptPanel({
@@ -42,6 +43,7 @@ export default function ReceiptPanel({
   onLoadSample,
   onParseReceipt,
   isParsing,
+  currency,
 }: ReceiptPanelProps) {
   const [dragActive, setDragActive] = useState(false);
   const [newItemName, setNewItemName] = useState("");
@@ -293,7 +295,7 @@ export default function ReceiptPanel({
 
                       <div className="text-right pl-3 flex flex-col items-end shrink-0 select-none">
                         <span className="text-sm font-semibold font-mono text-neutral-950">
-                          ${item.price.toFixed(2)}
+                          {formatCurrencyVal(item.price, currency)}
                         </span>
                         <button
                           onClick={() => setActiveAssignItem(isAssignOpen ? null : item.id)}
@@ -383,7 +385,9 @@ export default function ReceiptPanel({
                 className="flex-1 bg-white border border-neutral-200 rounded-lg px-3 py-1.5 text-xs focus:ring-1 focus:ring-neutral-900 focus:outline-none placeholder-neutral-400"
               />
               <div className="relative w-20">
-                <DollarSign className="w-3 h-3 text-neutral-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                <span className="text-[10px] font-bold text-neutral-400 absolute left-2 top-1/2 -translate-y-1/2 select-none font-mono">
+                  {currency.symbol}
+                </span>
                 <input
                   type="text"
                   placeholder="0.00"
@@ -413,11 +417,13 @@ export default function ReceiptPanel({
                 Subtotal
               </label>
               <div className="relative">
-                <DollarSign className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <span className="text-xs font-bold text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 select-none font-mono">
+                  {currency.symbol}
+                </span>
                 <input
                   type="text"
                   disabled
-                  value={calculateAutoSubtotal().toFixed(2)}
+                  value={formatCurrencyVal(calculateAutoSubtotal(), currency)}
                   className="w-full bg-neutral-100/80 border border-neutral-200 rounded-lg pl-7 pr-3 py-1.5 text-xs font-mono font-semibold text-neutral-700"
                 />
               </div>
@@ -429,7 +435,9 @@ export default function ReceiptPanel({
                   Tax
                 </label>
                 <div className="relative">
-                  <DollarSign className="w-3 h-3 text-neutral-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                  <span className="text-xs font-bold text-neutral-400 absolute left-2 top-1/2 -translate-y-1/2 select-none font-mono">
+                    {currency.symbol}
+                  </span>
                   <input
                     type="number"
                     step="0.01"
@@ -437,7 +445,7 @@ export default function ReceiptPanel({
                     placeholder="0.00"
                     value={tax || ""}
                     onChange={(e) => setTax(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-white border border-neutral-200 rounded-lg pl-5 pr-1.5 py-1.5 text-xs font-mono focus:ring-1 focus:ring-neutral-900 focus:outline-none"
+                    className="w-full bg-white border border-neutral-200 rounded-lg pl-6 pr-1.5 py-1.5 text-xs font-mono focus:ring-1 focus:ring-neutral-900 focus:outline-none"
                   />
                 </div>
               </div>
@@ -447,7 +455,9 @@ export default function ReceiptPanel({
                   Tip
                 </label>
                 <div className="relative">
-                  <DollarSign className="w-3 h-3 text-neutral-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                  <span className="text-xs font-bold text-neutral-400 absolute left-2 top-1/2 -translate-y-1/2 select-none font-mono">
+                    {currency.symbol}
+                  </span>
                   <input
                     type="number"
                     step="0.01"
@@ -455,7 +465,7 @@ export default function ReceiptPanel({
                     placeholder="0.00"
                     value={tip || ""}
                     onChange={(e) => setTip(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-white border border-neutral-200 rounded-lg pl-5 pr-1.5 py-1.5 text-xs font-mono focus:ring-1 focus:ring-neutral-900 focus:outline-none"
+                    className="w-full bg-white border border-neutral-200 rounded-lg pl-6 pr-1.5 py-1.5 text-xs font-mono focus:ring-1 focus:ring-neutral-900 focus:outline-none"
                   />
                 </div>
               </div>
